@@ -72,6 +72,39 @@ svg.i{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linec
 #barra button{padding:5px 8px}#relogio{margin-left:auto}
 #menu{left:6px;transform:none;bottom:50px;border-radius:6px;background:#242427;animation:none}#aviso{border-radius:6px;background:#242427;border-color:#8a5cc7;animation:none}
 .piano button.on,.piano button:active{background:#a985d6}.janela.max{height:calc(100% - 46px)!important}
+.assist{display:grid;grid-template-columns:210px minmax(0,1fr);gap:12px;min-height:0;flex:1}
+.assist-side,.assist-main{min-width:0;min-height:0;border:1px solid #ffffff1a;border-radius:8px;background:#1b1b1e;padding:12px}
+.assist-side{display:flex;flex-direction:column;gap:10px}
+.assist-cat{width:100%;height:150px;max-height:160px;object-fit:contain}
+.assist-cat svg{width:100%;height:100%}
+.assist-cat .eye-closed{display:none}
+.assist-cat .blush{opacity:0}
+.assist-cat.assist-focus .eye-open{display:none}
+.assist-cat.assist-focus .eye-closed{display:block}
+.assist-cat.assist-focus .blush{opacity:1}
+.assist-chat-list{display:flex;flex-direction:column;gap:5px;overflow:auto;min-height:0}
+.assist-chat-list button{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.assist-chat-list button[aria-current="true"]{background:#6d3fa9}
+.assist-main{display:flex;flex-direction:column;gap:10px}
+.assist-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.assist-top strong{margin-right:auto}
+.assist-status{font-size:12px;color:#d6b8ff}
+.assist-messages{flex:1;min-height:100px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px}
+.assist-message{max-width:90%;padding:9px 11px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.assist-message.user{align-self:flex-end;background:#49345e}
+.assist-message.cat{align-self:flex-start;background:#303034}
+.assist-compose{display:flex;gap:8px}
+.assist-compose input{min-width:0}
+.assist-note{font-size:12px;color:#b8b8be}
+@media(max-width:640px){
+  .assist{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .assist-side{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;padding:8px}
+  .assist-cat{width:64px;height:64px}
+  .assist-side .assist-new{grid-column:2}
+  .assist-chat-list{grid-column:1/-1;flex-direction:row;max-height:42px}
+  .assist-chat-list button{max-width:160px}
+  .assist-main{padding:9px}
+}
 </style>
 <body>
 <div id="fundo" class="f0"></div>
@@ -99,7 +132,7 @@ bitsperframe:             %d
 </script>
 <script>
 "use strict";
-var VERSAO=2, ATUALIZA="https://raw.githubusercontent.com/antnewscript/SerpDesk/main/serpdesk.json";
+var VERSAO=3, ATUALIZA="https://raw.githubusercontent.com/antnewscript/SerpDesk/main/serpdesk.json";
 var $=function(s){return document.querySelector(s)};
 function el(tag,attrs,pai){var e=document.createElement(tag);for(var k in attrs||{})e[k]=attrs[k];if(pai)pai.appendChild(e);return e}
 function ler(k,d){try{var v=localStorage.getItem("serpdesk."+k);return v===null?d:JSON.parse(v)}catch(x){return d}}
@@ -269,7 +302,51 @@ ajustes:["⚙️","Ajustes","#64748b",420,420,function(c){
   var s=botao(linha(c),comSom?"🔊 Som ligado":"🔇 Som desligado",function(){comSom=!comSom;gravar("som",comSom);s.textContent=comSom?"🔊 Som ligado":"🔇 Som desligado"});
   botao(linha(c),"Tela cheia",function(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()});
   el("b",{textContent:"Atualizações"},c);var st=el("p",{textContent:"Versão "+VERSAO+".0"},c);botao(linha(c),"Procurar agora",function(){procurar(st)},true);
-  botao(linha(c),"Resetar o SerpDesk",function(){if(confirm("Apagar notas, código, recorde e ajustes do SerpDesk?")){try{Object.keys(localStorage).forEach(function(k){if(k.indexOf("serpdesk.")===0)localStorage.removeItem(k)})}catch(x){}location.reload()}})}]
+  botao(linha(c),"Resetar o SerpDesk",function(){if(confirm("Apagar notas, código, recorde, ajustes e conversas salvas do SerpDesk?")){try{Object.keys(localStorage).forEach(function(k){if(k.indexOf("serpdesk.")===0)localStorage.removeItem(k)})}catch(x){}location.reload()}})}],
+assistente:["🐱","Assistente","#c02678",820,580,function(c){
+  var chats=ler("assistant.chats",[]);if(!Array.isArray(chats))chats=[];chats=chats.filter(function(chat){return chat&&Array.isArray(chat.messages)});
+  var atual=chats.length?chats[chats.length-1]:null,modo="conversa";
+  var layout=el("div",{className:"assist"},c),lateral=el("aside",{className:"assist-side"},layout);
+  var gatinho=el("div",{className:"assist-cat"},lateral);
+  gatinho.innerHTML='<svg viewBox="0 0 220 190" role="img" aria-label="Gatinho branco com orelhas rosas e laço rosa"><path d="M37 73 47 12 88 55q22 20 44 0l41-43 10 61q22 19 24 48v36q-1 22-27 24H40q-25-2-26-24v-36q1-29 23-48Z" fill="#fff" stroke="#111" stroke-width="8" stroke-linejoin="round"/><path d="m49 25 29 32-27 10Zm121 0-29 32 27 10Z" fill="#f34aa5"/><ellipse class="eye-open" cx="70" cy="104" rx="13" ry="17" fill="#111"/><ellipse class="eye-open" cx="150" cy="104" rx="13" ry="17" fill="#111"/><circle class="eye-open" cx="66" cy="99" r="4" fill="#fff"/><circle class="eye-open" cx="146" cy="99" r="4" fill="#fff"/><path class="eye-closed" d="m55 104 15 7 15-7m50 0 15 7 15-7" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path class="blush" d="M52 119h18m-18 5h18m80-5h18m-18 5h18" stroke="#e42b83" stroke-width="3" stroke-linecap="round"/><path d="M105 119q5-7 10 0-1 8-5 8t-5-8Zm5 8q-8 12-18 2m18-2q8 12 18 2" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/><path d="m95 143-24-9 4 28Zm25 0 24-9-4 28Z" fill="#ff168b" stroke="#111" stroke-width="3" stroke-linejoin="round"/><circle cx="107" cy="148" r="9" fill="#c20a69"/></svg>';
+  botao(lateral,"＋ Nova conversa",function(){criar()},true).className="assist-new";
+  var lista=el("div",{className:"assist-chat-list","aria-label":"Conversas"},lateral);
+  var main=el("section",{className:"assist-main"},layout),top=el("div",{className:"assist-top"},main);
+  el("strong",{textContent:"Seu assistente-gato"},top);
+  var conversar=botao(top,"Conversa",function(){modo="conversa";gatinho.classList.remove("assist-focus");status.textContent="A IA ainda não está conectada.";conversar.setAttribute("aria-pressed","true");tarefas.setAttribute("aria-pressed","false")});
+  var tarefas=botao(top,"Modo tarefas · prévia",function(){modo="tarefas";gatinho.classList.add("assist-focus");status.textContent="Prévia: ainda não executo tarefas nem controlo apps.";conversar.setAttribute("aria-pressed","false");tarefas.setAttribute("aria-pressed","true")});
+  conversar.setAttribute("aria-pressed","true");tarefas.setAttribute("aria-pressed","false");
+  var status=el("span",{className:"assist-status",textContent:"A IA ainda não está conectada."},top);
+  var mensagens=el("div",{className:"assist-messages","aria-live":"polite"},main);
+  var nota=el("p",{className:"assist-note",textContent:"Conversas salvas só neste dispositivo. Calendário ainda não conectado."},main);
+  var envio=el("form",{className:"assist-compose"},main);
+  var entrada=el("input",{type:"text",maxlength:2000,placeholder:"Escreva uma mensagem…","aria-label":"Mensagem para o assistente"},envio);
+  var enviar=el("button",{type:"submit",textContent:"Enviar"},envio);
+  function salvar(){gravar("assistant.chats",chats)}
+  function desenharLista(){
+    lista.textContent="";
+    chats.slice().reverse().forEach(function(chat){
+      var b=el("button",{type:"button",textContent:chat.title||"Nova conversa","aria-current":chat===atual?"true":"false"},lista);
+      b.onclick=function(){atual=chat;mostrar()};
+    });
+  }
+  function mostrar(){
+    mensagens.textContent="";
+    (atual?atual.messages:[]).forEach(function(m){el("div",{className:"assist-message "+(m.role==="user"?"user":"cat"),textContent:m.text},mensagens)});
+    if(!atual||!atual.messages.length)el("div",{className:"assist-message cat",textContent:"Miau! Estou começando a ser montada. Ainda não estou conectada a uma IA, mas este espaço já guarda suas conversas neste dispositivo."},mensagens);
+    mensagens.scrollTop=mensagens.scrollHeight;desenharLista();
+  }
+  function criar(){atual={id:Date.now(),title:"Nova conversa",messages:[]};chats.push(atual);salvar();mostrar();entrada.focus()}
+  envio.onsubmit=function(e){
+    e.preventDefault();var texto=entrada.value.trim();if(!texto)return;
+    if(!atual)criar();
+    atual.messages.push({role:"user",text:texto});
+    if(atual.title==="Nova conversa")atual.title=texto.slice(0,32)+(texto.length>32?"…":"");
+    atual.messages.push({role:"cat",text:modo==="tarefas"?"O modo tarefas ainda é uma prévia. Não consigo executar tarefas até a IA e as permissões serem configuradas.":"Ainda não estou conectada a uma IA, então não consigo responder de verdade. Sua mensagem ficou salva nesta conversa neste dispositivo."});
+    entrada.value="";salvar();mostrar();
+  };
+  desenharLista();mostrar();
+}]
 };
 function conta(t){if(!/^[0-9+\-*/(). ]+$/.test(t))return"Erro";try{var r=Function('"use strict";return ('+t+')')();return isFinite(r)?String(Math.round(r*1e9)/1e9):"Erro"}catch(x){return"Erro"}}
 function info(){return"Internet: "+(navigator.onLine?"conectado":"sem conexão")+"\nIdioma: "+navigator.language+"\nNúcleos: "+(navigator.hardwareConcurrency||"?")+
