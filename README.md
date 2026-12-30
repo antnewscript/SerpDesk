@@ -4,6 +4,12 @@ Um "sistema" de computador em um arquivo HTML, que abre no navegador e se adapta
 
 Tem notas, câmera, editor de código, terminal, servidor local, informações do sistema, calculadora, desenho, jogo da cobrinha, piano (com gravação em MP3), xadrez, cronômetro, fotos, ajustes e um assistente-gato que conversa com um modelo local.
 
+## Baixar para PC
+
+Baixe o [pacote do SerpDesk para PC](https://github.com/antnewscript/SerpDesk/releases/download/serpdesk-pc-v4.0.0-alpha.1/SerpDesk-PC.zip), extraia o ZIP e abra **Abrir-SerpDesk.bat** no Windows. Ele inicia o servidor local e abre o app no navegador. Não abra o link `raw.githubusercontent.com` diretamente: ele mostra o código-fonte como texto.
+
+Para o gatinho responder, instale o Python 3 e o Ollama e baixe um modelo, conforme os passos abaixo. O pacote também contém o HTML para abrir manualmente.
+
 ## Assistente de IA local
 
 O assistente usa o [Ollama](https://ollama.com/) no próprio PC. Não precisa criar conta nem configurar uma chave de API; as mensagens são processadas pelo modelo local, não por uma API na nuvem. O primeiro modelo precisa ser baixado e ocupa espaço em disco. O modelo usa a memória e o processador (ou GPU) do PC.

@@ -1,0 +1,18 @@
+SERPDESK PARA PC
+
+1. Extraia todos os arquivos deste ZIP para uma pasta.
+2. Instale Python 3, se ainda nao estiver instalado.
+3. Para usar o assistente-gato, instale Ollama e baixe um modelo:
+   ollama pull qwen2.5:3b
+4. Deixe Ollama aberto e clique duas vezes em Abrir-SerpDesk.bat.
+5. No app, abra Assistente e clique em Conectar modelo.
+
+O SerpDesk abre no navegador. A janela preta do servidor precisa continuar
+aberta enquanto o app estiver em uso. Para fechar, feche essa janela.
+
+O modelo roda no proprio PC. Nao precisa de conta ou chave de API.
+Sem Ollama, os outros recursos do SerpDesk continuam disponiveis, mas o
+assistente nao consegue responder.
+
+Para usar pelo celular, o PC precisa continuar ligado na mesma rede Wi-Fi.
+Leia o README do SerpDesk no GitHub antes de iniciar o servidor com --lan.
