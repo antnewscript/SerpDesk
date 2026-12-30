@@ -89,6 +89,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linec
 .assist-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .assist-top strong{margin-right:auto}
 .assist-status{font-size:12px;color:#d6b8ff}
+.assist-setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:7px;align-items:center}
+.assist-setup input,.assist-setup select{min-width:0}
 .assist-messages{flex:1;min-height:100px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px}
 .assist-message{max-width:90%;padding:9px 11px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 .assist-message.user{align-self:flex-end;background:#49345e}
@@ -104,6 +106,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linec
   .assist-chat-list{grid-column:1/-1;flex-direction:row;max-height:42px}
   .assist-chat-list button{max-width:160px}
   .assist-main{padding:9px}
+  .assist-setup{grid-template-columns:minmax(0,1fr) auto}
+  .assist-setup select{grid-column:1}
 }
 </style>
 <body>
@@ -132,7 +136,7 @@ bitsperframe:             %d
 </script>
 <script>
 "use strict";
-var VERSAO=3, ATUALIZA="https://raw.githubusercontent.com/antnewscript/SerpDesk/main/serpdesk.json";
+var VERSAO=4, ATUALIZA="https://raw.githubusercontent.com/antnewscript/SerpDesk/main/serpdesk.json";
 var $=function(s){return document.querySelector(s)};
 function el(tag,attrs,pai){var e=document.createElement(tag);for(var k in attrs||{})e[k]=attrs[k];if(pai)pai.appendChild(e);return e}
 function ler(k,d){try{var v=localStorage.getItem("serpdesk."+k);return v===null?d:JSON.parse(v)}catch(x){return d}}
@@ -313,15 +317,39 @@ assistente:["🐱","Assistente","#c02678",820,580,function(c){
   var lista=el("div",{className:"assist-chat-list","aria-label":"Conversas"},lateral);
   var main=el("section",{className:"assist-main"},layout),top=el("div",{className:"assist-top"},main);
   el("strong",{textContent:"Seu assistente-gato"},top);
-  var conversar=botao(top,"Conversa",function(){modo="conversa";gatinho.classList.remove("assist-focus");status.textContent="A IA ainda não está conectada.";conversar.setAttribute("aria-pressed","true");tarefas.setAttribute("aria-pressed","false")});
-  var tarefas=botao(top,"Modo tarefas · prévia",function(){modo="tarefas";gatinho.classList.add("assist-focus");status.textContent="Prévia: ainda não executo tarefas nem controlo apps.";conversar.setAttribute("aria-pressed","false");tarefas.setAttribute("aria-pressed","true")});
+  var status=el("span",{className:"assist-status",textContent:"Conecte o modelo local para conversar."},top);
+  var conversar=botao(top,"Conversa",function(){modo="conversa";gatinho.classList.remove("assist-focus");conversar.setAttribute("aria-pressed","true");tarefas.setAttribute("aria-pressed","false")});
+  var tarefas=botao(top,"Modo tarefas",function(){modo="tasks";gatinho.classList.add("assist-focus");conversar.setAttribute("aria-pressed","false");tarefas.setAttribute("aria-pressed","true")});
   conversar.setAttribute("aria-pressed","true");tarefas.setAttribute("aria-pressed","false");
-  var status=el("span",{className:"assist-status",textContent:"A IA ainda não está conectada."},top);
+  var setup=el("div",{className:"assist-setup"},main);
+  var codigo=el("input",{type:"password",autocomplete:"off",placeholder:"Código do PC (só para celular)","aria-label":"Código temporário do PC"},setup);
+  codigo.value=ler("assistant.lanCode","");
+  var modelos=el("select",{"aria-label":"Modelo local"},setup);
+  el("option",{value:"",textContent:"Conecte para carregar os modelos"},modelos);
+  var conectar=botao(setup,"Conectar modelo",function(){conectarLocal()});
   var mensagens=el("div",{className:"assist-messages","aria-live":"polite"},main);
-  var nota=el("p",{className:"assist-note",textContent:"Conversas salvas só neste dispositivo. Calendário ainda não conectado."},main);
+  var nota=el("p",{className:"assist-note",textContent:"A IA roda no PC e não envia suas mensagens para um serviço na nuvem. O celular usa o mesmo PC pela Wi-Fi."},main);
   var envio=el("form",{className:"assist-compose"},main);
   var entrada=el("input",{type:"text",maxlength:2000,placeholder:"Escreva uma mensagem…","aria-label":"Mensagem para o assistente"},envio);
   var enviar=el("button",{type:"submit",textContent:"Enviar"},envio);
+  var conectado=false,ocupado=false;
+  function cabecalhos(){var h={};if(codigo.value.trim())h.Authorization="Bearer "+codigo.value.trim();return h}
+  function conectarLocal(){
+    conectado=false;conectar.disabled=true;status.textContent="Procurando Ollama neste PC...";
+    gravar("assistant.lanCode",codigo.value.trim());
+    fetch("/api/health",{headers:cabecalhos(),cache:"no-store"}).then(function(r){
+      return r.json().catch(function(){return{error:"Servidor local não encontrado. Abra o SerpDesk pelo servidor local."}}).then(function(j){if(!r.ok)throw new Error(j.error||"Não consegui conectar ao servidor local.");return j})
+    }).then(function(j){
+      modelos.textContent="";
+      j.models.forEach(function(nome){el("option",{value:nome,textContent:nome},modelos)});
+      if(!j.models.length){el("option",{value:"",textContent:"Nenhum modelo baixado"},modelos);status.textContent="Instale um modelo no PC: ollama pull qwen2.5:3b";return}
+      var salvo=ler("assistant.model","");
+      modelos.value=j.models.indexOf(salvo)>=0?salvo:j.models[0];conectado=true;
+      gravar("assistant.model",modelos.value);status.textContent="Modelo local conectado: "+modelos.value;
+    }).catch(function(e){status.textContent=e.message||"Não consegui conectar. Inicie o servidor local do SerpDesk e o Ollama."})
+      .then(function(){conectar.disabled=false});
+  }
+  modelos.onchange=function(){gravar("assistant.model",modelos.value)};
   function salvar(){gravar("assistant.chats",chats)}
   function desenharLista(){
     lista.textContent="";
@@ -333,19 +361,26 @@ assistente:["🐱","Assistente","#c02678",820,580,function(c){
   function mostrar(){
     mensagens.textContent="";
     (atual?atual.messages:[]).forEach(function(m){el("div",{className:"assist-message "+(m.role==="user"?"user":"cat"),textContent:m.text},mensagens)});
-    if(!atual||!atual.messages.length)el("div",{className:"assist-message cat",textContent:"Miau! Estou começando a ser montada. Ainda não estou conectada a uma IA, mas este espaço já guarda suas conversas neste dispositivo."},mensagens);
+    if(!atual||!atual.messages.length)el("div",{className:"assist-message cat",textContent:"Miau! Escolha um modelo local e me mande uma mensagem. As conversas ficam neste dispositivo."},mensagens);
     mensagens.scrollTop=mensagens.scrollHeight;desenharLista();
   }
   function criar(){atual={id:Date.now(),title:"Nova conversa",messages:[]};chats.push(atual);salvar();mostrar();entrada.focus()}
-  envio.onsubmit=function(e){
-    e.preventDefault();var texto=entrada.value.trim();if(!texto)return;
+  envio.onsubmit=function(e){e.preventDefault();responder()};
+  function responder(){
+    var texto=entrada.value.trim();if(!texto||ocupado)return;
+    if(!conectado||!modelos.value){status.textContent="Conecte o servidor local e escolha um modelo antes de enviar.";return}
     if(!atual)criar();
-    atual.messages.push({role:"user",text:texto});
+    var chat=atual;chat.messages.push({role:"user",text:texto});
     if(atual.title==="Nova conversa")atual.title=texto.slice(0,32)+(texto.length>32?"…":"");
-    atual.messages.push({role:"cat",text:modo==="tarefas"?"O modo tarefas ainda é uma prévia. Não consigo executar tarefas até a IA e as permissões serem configuradas.":"Ainda não estou conectada a uma IA, então não consigo responder de verdade. Sua mensagem ficou salva nesta conversa neste dispositivo."});
-    entrada.value="";salvar();mostrar();
-  };
-  desenharLista();mostrar();
+    entrada.value="";salvar();mostrar();ocupado=true;enviar.disabled=true;status.textContent="Pensando…";
+    var historico=chat.messages.filter(function(m){return m.role==="user"||m.role==="assistant"}).slice(-10).map(function(m){return{role:m.role,content:m.text}});
+    fetch("/api/chat",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},cabecalhos()),body:JSON.stringify({model:modelos.value,mode:modo,messages:historico})})
+      .then(function(r){return r.json().catch(function(){return{error:"O servidor local devolveu uma resposta inválida."}}).then(function(j){if(!r.ok)throw new Error(j.error||"Não consegui obter uma resposta do modelo.");return j})})
+      .then(function(j){chat.messages.push({role:"assistant",text:j.answer});salvar();if(atual===chat)mostrar();status.textContent="Respondido pelo modelo local: "+modelos.value})
+      .catch(function(e){status.textContent=e.message||"Falha ao conversar com o modelo local."})
+      .then(function(){ocupado=false;enviar.disabled=false});
+  }
+  desenharLista();mostrar();conectarLocal();
 }]
 };
 function conta(t){if(!/^[0-9+\-*/(). ]+$/.test(t))return"Erro";try{var r=Function('"use strict";return ('+t+')')();return isFinite(r)?String(Math.round(r*1e9)/1e9):"Erro"}catch(x){return"Erro"}}
